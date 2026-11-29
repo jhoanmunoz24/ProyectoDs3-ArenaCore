@@ -1,0 +1,27 @@
+@startuml
+title ArenaCore - Context Map (Bounded Contexts y Relaciones DDD)
+skinparam componentStyle rectangle
+left to right direction
+
+component "Frontend Web\n(React + TypeScript)" as FE
+
+package "Bounded Contexts (4 Microservicios)" {
+  component "Identity Context\n<<Generic Subdomain>>\nidentity-service / db_identity" as ID
+  component "Courts Context\n<<Core Domain>>\ncourts-service / db_courts" as CS
+  component "Equipment Context\n<<Supporting Subdomain>>\nequipment-service / db_equipment" as EQ
+  component "Billing Context\n<<Core / Supporting>>\nbilling-service / db_billing" as BS
+}
+
+FE --> ID : Conformist\n(REST / Login)
+FE --> CS : Conformist\n(REST + JWT)
+FE --> EQ : Conformist\n(REST + JWT)
+FE --> BS : Conformist\n(REST + JWT)
+
+CS ..> ID : Open Host Service (OHS)\nGET /.well-known/jwks.json
+EQ ..> ID : Open Host Service (OHS)\nGET /.well-known/jwks.json
+BS ..> ID : Open Host Service (OHS)\nGET /.well-known/jwks.json
+
+EQ --> CS : Conformist\n(Referencia externa sesion_juego_id UUID)
+CS --> EQ : Customer - Supplier\nGET /internal/v1/prestamos/sesion/{id}/cargos
+CS --> BS : Customer - Supplier\nPOST /internal/v1/liquidaciones\nGET /internal/v1/liquidaciones/{id}
+@enduml
