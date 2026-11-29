@@ -222,9 +222,9 @@ docker compose down
 
 | Integrante | Código | GitHub | Responsabilidad |
 | --- | --- | --- | --- |
-| Samuel Grajales | 2369226 | Pendiente | Pendiente |
+| Samuel Grajales | 2369226 | [@s4muel1025_](https://github.com/saesgru1025-design) | Pendiente |
 | Jhoan Muñoz | 2369293 | [@jhoanmunoz24](https://github.com/jhoanmunoz24) | Pendiente |
-| Cristian Ospina | 2460625 |  [@s4muel1025_](https://github.com/saesgru1025-design) |
+| Cristian Ospina | 2460625 | Pendiente | Pendiente |
 | Fabián Camayo | 2266995 | Pendiente | Pendiente |
 
 ## 🎓 Información académica
