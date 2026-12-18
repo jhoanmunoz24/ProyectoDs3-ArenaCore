@@ -1,245 +1,258 @@
-<div align="center">
+# ⚽ ArenaCore — Umbrella Workspace
 
-# ⚽ A R E N A C O R E
+Repositorio contenedor para desarrollo local de **ArenaCore**, un sistema de gestión de canchas sintéticas compuesto por cuatro microservicios Spring Boot independientes.
 
-### ARENA CORE · Sports Facility Management System
+Este repo **no contiene lógica de negocio ni código de APIs**. Solo contiene:
 
-**Reserva · Administra · Conecta**
+- Orquestación local (`docker-compose.yml`, `Makefile`).
+- Configuración de submódulos Git (`services/identity`, `services/courts`, `services/equipment` y, cuando esté publicada su rama, `services/billing`).
+- Scripts operativos (`scripts/clone-all.sh`, `scripts/smoke-test.sh`, `scripts/resilience-test.sh`).
+- Documentación y entregables del proyecto (`ADRs/`, `docs/`, `Backlog/`, `EventStorming/`, `JobStories/`, `JTBD/`, `QueriesActions/`, `Secuencias/`).
 
-![Java](https://img.shields.io/badge/Java-21-B45309?style=for-the-badge&logo=openjdk&logoColor=white)
-![Spring Boot](https://img.shields.io/badge/Spring_Boot-3.5.14-6DB33F?style=for-the-badge&logo=springboot&logoColor=white)
-![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16-336791?style=for-the-badge&logo=postgresql&logoColor=white)
-![Flyway](https://img.shields.io/badge/Flyway-Migrations-CC0200?style=for-the-badge&logo=flyway&logoColor=white)
-![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?style=for-the-badge&logo=docker&logoColor=white)
-
-![Estado](https://img.shields.io/badge/Estado-En_desarrollo-EAB308?style=flat-square)
-![Servicios](https://img.shields.io/badge/Microservicios-4-15803D?style=flat-square)
-
-[Proyecto](#proyecto) · [Repositorios](#repositorios) · [Documentación](#documentacion) · [Arquitectura](#arquitectura) · [Seguridad](#seguridad) · [Instalación](#instalacion) · [Equipo](#equipo)
-
-</div>
+El código, `Dockerfile`, `pom.xml`, migraciones Flyway, script de inicialización de BD y `docker-compose.yml` propio de cada microservicio viven en su **repositorio standalone**, que es la fuente de verdad.
 
 ---
 
-<a id="proyecto"></a>
-## 🏟️ Sobre el proyecto
+## Estado actual de la rama `fix/microservices-isolation`
 
-ArenaCore es un sistema de gestión de canchas sintéticas y complejos deportivos basado en cuatro microservicios independientes. Centraliza usuarios, sedes, disponibilidad, reservas, préstamos de implementos, liquidaciones y pagos.
-
-### Problemática
-
-La gestión manual de horarios, inventario y cobros puede generar reservas duplicadas, inconsistencias de stock y dificultades para rastrear las operaciones.
-
-### Objetivo
-
-Facilitar la administración de complejos deportivos mediante servicios independientes, persistencia aislada y operaciones consistentes y trazables, siguiendo la metodología de **_Microservices: Up and Running_** (DDD, Event Storming, SEED(S), ADRs y Developer Workspace).
-
-### Alcance funcional
-
-| Dominio | Funcionalidades |
-| --- | --- |
-| Identidad | Usuarios, roles RBAC, auditoría, autorizaciones excepcionales y autenticación JWT RS256/JWKS |
-| Canchas | Sedes, fútbol 5/7/8/11, disponibilidad, reservas anti-overbooking, check-in y cierre |
-| Implementos | Catálogo, stock, kardex, préstamos por `sesionJuegoId` y devoluciones con reporte de daños |
-| Facturación | Tarifas diurnas/nocturnas con vigencias, liquidación consolidada con snapshot, cajas, pagos y comprobantes |
-
----
-
-<a id="repositorios"></a>
-## 📦 Repositorios de los Microservicios
-
-La arquitectura de ArenaCore se distribuye en un repositorio principal (documentación, orquestación e infraestructura) y **4 repositorios independientes**, uno por cada microservicio:
-
-| Microservicio | Repositorio | URL Git | Puerto App / DB |
+| Servicio | Repo standalone | Submódulo en el Umbrella | Estado |
 | --- | --- | --- | --- |
-| **Repositorio Principal** | `ProyectoDs3-ArenaCore` | https://github.com/jhoanmunoz24/ProyectoDs3-ArenaCore.git | Orquestación y Docs |
-| **Identity Service** | `ProyectoDs3-ArenaCore-Identity` | https://github.com/saesgru1025-design/ProyectoDs3-ArenaCore-Identity.git | `8081` / `55431` |
-| **Courts Service** | `ProyectoDs3-ArenaCore-Courts` | https://github.com/saesgru1025-design/ProyectoDs3-ArenaCore-Courts.git | `8080` / `55432` |
-| **Equipment Service** | `ProyectoDs3-ArenaCore-Equipment` | https://github.com/saesgru1025-design/ProyectoDs3-ArenaCore-Equipment.git | `8082` / `55435` |
-| **Billing Service** | `ProyectoDs3-ArenaCore-Billing` | https://github.com/saesgru1025-design/ProyectoDs3-ArenaCore-Billing.git | `8083` / `55434` |
+| Identity | `saesgru1025-design/ProyectoDs3-ArenaCore-Identity` | `services/identity` | Rama `fix/microservices-isolation` publicada |
+| Courts | `saesgru1025-design/ProyectoDs3-ArenaCore-Courts` | `services/courts` | Rama `fix/microservices-isolation` publicada |
+| Equipment | `saesgru1025-design/ProyectoDs3-ArenaCore-Equipment` | `services/equipment` | Rama `fix/microservices-isolation` publicada |
+| Billing | `saesgru1025-design/ProyectoDs3-ArenaCore-Billing` | pendiente | Rama `fix/microservices-isolation` **solo local** (sin permisos de push todavía) |
+
+> **Billing pendiente:** el repo local `../ProyectoDs3-ArenaCore-Billing` ya tiene su rama `fix/microservices-isolation` con compose propio, init script y `.env.example`, pero no se ha publicado. Por la regla de no apuntar submódulos a commits inexistentes en el remoto, el Umbrella aún no incluye `services/billing` ni el `include:` de su compose.
+> Cuando se otorguen permisos de escritura y se publique la rama, completar con:
+> ```bash
+> git submodule add -b fix/microservices-isolation \
+>   https://github.com/saesgru1025-design/ProyectoDs3-ArenaCore-Billing.git services/billing
+> # y descomentar la entrada de billing en docker-compose.yml
+> ```
+> Mientras tanto, Billing puede levantarse desde su checkout local sobre la misma red `arenacore-net` para ejecutar el smoke test completo.
 
 ---
 
-<a id="documentacion"></a>
-## 📚 Documentación y entregables
+## Requisitos
 
-### Documentación del repositorio (Markdown)
-
-| Carpeta / Recurso | Contenido |
-| --- | --- |
-| [ADRs/](ADRs/README.md) | Decisiones de arquitectura (`ADR-001` a `ADR-009`). |
-| [EventStorming/](EventStorming/README.md) | Event Storming *bottom-up* (`01_eventos` a `07_patrones_de_interaccion`), *Universal Sizing Formula* y `context_map.puml`. |
-| [JTBD/](JTBD/JTBD.md) | *Jobs To Be Done* por actor (SEED(S)). |
-| [JobStories/](JobStories/README.md) | *Job Stories* individuales (`JS-01` a `JS-06`). |
-| [Secuencias/](Secuencias/Secuencias.md) | Diagramas de secuencia PlantUML de `JS-01` a `JS-05` y flujo consolidado. |
-| [QueriesActions/](QueriesActions/QueriesActions.md) | Catálogo completo de Queries, Actions y base OpenAPI (OAS 3.0). |
-| [Backlog/](Backlog/Backlog.md) | Épicas, Historias de Usuario, RNF, Historias Técnicas, Sprints y [Criterios Gherkin](Backlog/CriteriosAceptacion.feature.md). |
-| [docs/modelado/](docs/modelado/README.md) | Modelos de BD (`01`–`04`), diccionario de datos, arquitectura, contratos, diagramas y despliegue. |
-| [Como instalar y hacer funcionar el programa/](Como%20instalar%20y%20hacer%20funcionar%20el%20programa/README.md) | Guía de *Developer Workspace* alineada a los 10 Workspace Guidelines (Cap. 8). |
-| [infra/postgres/](infra/postgres/README.md) | Configuración local de PostgreSQL 16, `init-databases.sql` y migraciones Flyway. |
-| [Análisis de Alineación Metodológica](docs/ANALISIS_ALINEACION_METODOLOGIA.md) | Auditoría de alineación contra *Microservices: Up and Running*. |
-
-### Entregables y gestión del proyecto
-
-| Recurso | Acceso |
-| --- | --- |
-| Informe de primera entrega | [Abrir documento en Google Docs](https://docs.google.com/document/d/1CXefz7ukD1axI_FweG7u9nFRiAPTHD6_2459potn_rE/edit?usp=sharing) |
-| Issues | [Ver historias y tareas](https://github.com/saesgru1025-design/ProyectoDs3-ArenaCore/issues) |
-| GitHub Projects | [Ver proyectos del repositorio](https://github.com/saesgru1025-design/ProyectoDs3-ArenaCore/projects) |
-| Pull requests | [Ver contribuciones](https://github.com/saesgru1025-design/ProyectoDs3-ArenaCore/pulls) |
-| Tablero específico | https://github.com/users/jhoanmunoz24/projects/2/views/1 |
+- **Git** con soporte de submódulos.
+- **Docker Engine** + **Docker Compose v2.20 o superior** (se usa `include:` de Compose).
+- **make**, **bash**, **curl** y **jq** para el Makefile y los scripts.
+- Opcional: **Podman** con un proveedor Compose compatible (`podman compose` o `docker-compose`).
+- No se requiere Java 21 ni Maven en el host: todo compila y corre en contenedores.
 
 ---
 
-<a id="arquitectura"></a>
-## 🧩 Arquitectura de microservicios
-
-```mermaid
-flowchart TD
-    C[Cliente API REST] --> I[Identity :8081]
-    C --> S[Courts :8080]
-    C --> E[Equipment :8082]
-    C --> B[Billing :8083]
-    I --> DI[(db_identity)]
-    S --> DS[(db_courts)]
-    E --> DE[(db_equipment)]
-    B --> DB[(db_billing)]
-    S -. JWKS .-> I
-    E -. JWKS .-> I
-    B -. JWKS .-> I
-```
-
-Vista lógica de servicios y persistencia; no representa todas las llamadas internas.
-
-| Servicio | Puerto | Base de datos | Puerto host DB | Responsabilidad |
-| --- | ---: | --- | ---: | --- |
-| `identity-service` | 8081 | `db_identity` | 55431 | Usuarios, RBAC, auditoría, JWT RS256, JWKS y tokens `SERVICE_INTERNAL` |
-| `courts-service` | 8080 | `db_courts` | 55432 | Sedes, canchas (`FUTBOL_5/7/8/11`), disponibilidad, reservas anti-overbooking, check-in y cierre |
-| `equipment-service` | 8082 | `db_equipment` | 55435 | Catálogo, stock, kardex, préstamos por `sesionJuegoId` y devoluciones |
-| `billing-service` | 8083 | `db_billing` | 55434 | Tarifas, liquidación consolidada con snapshot, cajas, pagos ACID y comprobantes |
-
-### Persistencia y migraciones
-
-| Servicio | Migraciones Flyway |
-| --- | --- |
-| Identity | V1–V3 |
-| Courts | V1–V4 |
-| Equipment | V1–V3 |
-| Billing | V1–V4 |
-
-### Patrones implementados según la descripción técnica del equipo
-
-- **Database-per-Service:** persistencia independiente por servicio.
-- **Separación de credenciales (RNF-02):** rol migrador para DDL en Flyway y rol de aplicación para JPA en ejecución.
-- **Idempotency-Key:** creación de reservas, check-in, préstamos, liquidaciones, apertura de caja y pagos.
-- **Orquestación HTTP fuera de `@Transactional` (HT-05 / ADR-006):** evita mantener conexiones JDBC ocupadas durante llamadas remotas.
-- **Snapshot de liquidación y pagos ACID:** preservación de los datos de liquidación (*Data Embedding*) y consistencia transaccional de pagos.
-
----
-
-<a id="seguridad"></a>
-## 🔐 Seguridad
-
-- JWT firmado mediante RS256 y publicación de claves públicas en `/.well-known/jwks.json`.
-- Control de acceso basado en roles (RBAC).
-- Aislamiento de `/internal/v1/**` mediante `ROLE_SERVICE_INTERNAL`.
-- Tokens técnicos `SERVICE_INTERNAL` para comunicación interna.
-- Auditoría y separación de credenciales de migración y ejecución.
-
-## 🛠️ Stack tecnológico
-
-| Tecnología | Uso |
-| --- | --- |
-| Java 21 / Spring Boot 3.5.14 | Backend y APIs REST |
-| React + TypeScript (Vite) | Frontend Web |
-| PostgreSQL 16 | Persistencia independiente |
-| Flyway | Migraciones versionadas |
-| JPA | Acceso a datos |
-| Docker Compose | Entorno de cuatro servicios y cuatro bases de datos |
-| JWT RS256 / JWKS | Autenticación y seguridad |
-
----
-
-<a id="instalacion"></a>
-## 🚀 Instalación y ejecución
-
-> Para el detalle completo del *Developer Workspace* alineado a los 10 Guidelines del Capítulo 8 (`Makefile`, modo *Single vs. Subsystem*, *multistage builds*, pruebas y branching), consultar [Como instalar y hacer funcionar el programa](Como%20instalar%20y%20hacer%20funcionar%20el%20programa/README.md).
-
-### Requisitos
-
-Git, Docker y Docker Compose (únicas dependencias obligatorias en el host). Java 21 opcional para desarrollo local fuera de Docker.
-
-### Clonar
+## Clonar el Umbrella con submódulos
 
 ```bash
-git clone https://github.com/jhoanmunoz24/ProyectoDs3-ArenaCore.git
+git clone --recurse-submodules https://github.com/jhoanmunoz24/ProyectoDs3-ArenaCore.git
 cd ProyectoDs3-ArenaCore
 ```
 
-### Configurar y arrancar
-
-En PowerShell:
-
-```powershell
-Copy-Item .env.example .env
-```
-
-En Bash:
+Si ya clonaste sin submódulos, o acabas de cambiar de rama:
 
 ```bash
-cp .env.example .env
+git submodule update --init --recursive
+# o
+./scripts/clone-all.sh
 ```
 
-Si ya existe `.env`, conserva su configuración local en lugar de sobrescribirlo. Revisa las variables antes de iniciar.
+Para clonar desde cero en otra carpeta con el script (usa `--recurse-submodules`):
 
 ```bash
-docker compose up --build -d
-docker compose ps
+./scripts/clone-all.sh /ruta/destino
 ```
 
-Si un puerto del host está ocupado, ajusta la variable correspondiente en `.env`; por ejemplo, `DB_EQUIPMENT_PORT` para Equipment (`55435` según la tabla).
+Por defecto clona `main`. Para probar esta rama de trabajo sin mergear:
 
-### Credenciales iniciales (Bootstrap)
+```bash
+ARENACORE_BRANCH=fix/microservices-isolation ./scripts/clone-all.sh /tmp/arenacore-clone
+```
 
-| Rol | Usuario |
+`make clone` inicializa/actualiza los submódulos en el checkout actual; `make clone DEST=/ruta/destino` clona un workspace nuevo.
+
+---
+
+## Levantar todo
+
+```bash
+cp .env.example .env   # opcional: los compose de cada servicio traen defaults funcionales
+make up                # crea la red arenacore-net si falta y ejecuta docker compose up --build -d
+make ps
+```
+
+Comandos del Makefile:
+
+| Target | Descripción |
 | --- | --- |
-| Administrador | `admin@arenacore.local` |
-| Operador | `operador@arenacore.local` |
+| `make network` | Crea la red Docker externa `arenacore-net` si no existe. |
+| `make clone` | Inicializa/actualiza submódulos (`DEST=...` clona un workspace nuevo). |
+| `make up` | Crea la red, construye imágenes y levanta los contenedores. |
+| `make down` | Detiene y elimina contenedores conservando volúmenes. |
+| `make logs` | Logs en seguimiento de todos los servicios. |
+| `make ps` | Estado de los contenedores. |
+| `make smoke` | Ejecuta `scripts/smoke-test.sh` (requiere los 4 servicios arriba). |
+| `make resilience` | Ejecuta `scripts/resilience-test.sh` (por defecto detiene Equipment). |
+| `make clean` | `docker compose down -v --remove-orphans`: borra contenedores, volúmenes y la clave RSA persistida. |
 
-Consultar las contraseñas iniciales en la configuración local de bootstrap o con el equipo. No publicar contraseñas activas en GitHub. Cambiar las credenciales de demostración antes de cualquier despliegue compartido.
+---
 
-### Diagnóstico y detención
+## Puertos y endpoints
+
+| Servicio | URL host | Healthcheck | BD | Puerto host BD |
+| --- | --- | --- | --- | --- |
+| Identity | `http://localhost:8081` | `GET /actuator/health` | `db_identity` | `55431` |
+| Courts | `http://localhost:8080` | `GET /actuator/health` | `db_courts` | `55432` |
+| Equipment | `http://localhost:8082` | `GET /actuator/health` | `db_equipment` | `55435` |
+| Billing | `http://localhost:8083` | `GET /actuator/health` | `db_billing` | `55434` |
+
+El endpoint de salud es **`/actuator/health`** en los cuatro servicios. El JWKS público de Identity está en `http://localhost:8081/.well-known/jwks.json`.
+
+---
+
+## Variables y secretos
+
+- Copia `.env.example` a `.env` en la raíz del Umbrella. Compose interpola las variables de los compose incluidos con ese `.env`; si no existe, se usan los defaults de cada servicio.
+- Cada repo standalone tiene además su propio `.env.example` con el detalle de sus variables.
+- **Nunca versiones `.env`, claves privadas (`*.pem`, `*.key`) ni `target/`**.
+
+Variables compartidas importantes:
+
+| Variable | Default | Nota |
+| --- | --- | --- |
+| `POSTGRES_SUPERUSER` / `POSTGRES_SUPERUSER_PASSWORD` | `postgres` / `arenacore_pg_root` | Credenciales maestras de inicialización de las 4 BD. |
+| `IDENTITY_*`, `COURTS_*`, `EQUIPMENT_*`, `BILLING_*` (`_MIGRATOR_USER/PASSWORD`, `_APP_USER/PASSWORD`) | ver `.env.example` | Roles separados Flyway vs JPA (RNF-02). Deben coincidir con los init scripts al crear volúmenes. |
+| `BOOTSTRAP_ADMIN_EMAIL/PASSWORD`, `BOOTSTRAP_OPERATOR_EMAIL/PASSWORD` | `admin@arenacore.local` / `Admin1234!`, `operador@arenacore.local` / `Operador1234!` | Usuarios iniciales de Identity. |
+| `INTERNAL_CLIENT_COURTS_SECRET` | `courts-internal-secret-2026` | Debe coincidir entre Identity y Courts. |
+| `INTERNAL_CLIENT_EQUIPMENT_SECRET` | `equipment-internal-secret-2026` | Debe coincidir entre Identity y Equipment. |
+| `INTERNAL_CLIENT_BILLING_SECRET` | `billing-internal-secret-2026` | Reservado para el cliente técnico de Billing. |
+| `ARENACORE_JWT_PRIVATE_KEY_PATH` | `/app/keys/jwt-private.pem` | Clave RSA persistida en el volumen nombrado `identity_jwt_keys`; nunca se versiona. |
+
+Identity genera y persiste su clave RSA en la primera ejecución y la reutiliza en arranques posteriores (`kid` estable derivado de la clave). Si se ejecuta `make clean` (`down -v`), se borra el volumen y se generará una clave nueva.
+
+### Variables internas
+
+Los compose de cada servicio ya definen las URLs internas por hostname de la red `arenacore-net`:
+
+- `ARENACORE_SECURITY_JWKS_URI=http://identity-service:8081/.well-known/jwks.json`
+- `ARENACORE_IDENTITY_URL=http://identity-service:8081`
+- `ARENACORE_COURTS_URL=http://courts-service:8080`
+- `ARENACORE_EQUIPMENT_URL=http://equipment-service:8082`
+- `ARENACORE_BILLING_URL=http://billing-service:8083`
+
+---
+
+## Probar cada servicio solo
+
+Cada repo standalone corre aislado (servicio + su PostgreSQL) con su propio compose:
 
 ```bash
-docker compose logs --tail=100
+cd services/identity   # o services/courts, services/equipment
+docker compose up --build -d
+curl http://localhost:8081/actuator/health
 docker compose down
 ```
 
----
-
-<a id="equipo"></a>
-## 👥 Equipo de desarrollo
-
-| Integrante | Código | GitHub | Responsabilidad |
-| --- | --- | --- | --- |
-| Samuel Grajales | 2369226 | [@s4muel1025_](https://github.com/saesgru1025-design) | Pendiente |
-| Jhoan Muñoz | 2369293 | [@jhoanmunoz24](https://github.com/jhoanmunoz24) | Pendiente |
-| Cristian Ospina | 2460625 | Pendiente | Pendiente |
-| Fabián Camayo | 2266995 | Pendiente | Pendiente |
-
-## 🎓 Información académica
-
-- **Institución:** Universidad del Valle — Facultad de Ingeniería, Escuela de Ingeniería de Sistemas y Computación.
-- **Asignatura:** Desarrollo de Software III.
-- **Docente:** Gustavo Adolfo Osorio.
-- **Proyecto:** ArenaCore.
+- La primera vez en el host: `docker network create arenacore-net` (o `make network`).
+- Cuando faltan otros servicios, las llamadas internas fallan de forma controlada con `502`/`503` en JSON; el servicio sigue respondiendo su `/actuator/health`.
+- **No ejecutes a la vez el compose de un servicio y el del Umbrella**: los nombres de contenedor y puertos son fijos y colisionarían. Detén el Umbrella (`make down`) antes de levantar uno solo.
+- Mientras Billing esté pendiente de publicación, se puede levantar su repo local sobre la misma red sin colisión con el Umbrella actual:
+  ```bash
+  cd ../ProyectoDs3-ArenaCore-Billing
+  docker compose up --build -d
+  ```
 
 ---
 
-<div align="center">
+## Pruebas
 
-**ArenaCore** · Proyecto académico de arquitectura de microservicios
+### Smoke test end-to-end
 
-[Volver al inicio](#-a-r-e-n-a-c-o-r-e)
+Con los 4 servicios arriba:
 
-</div>
+```bash
+make smoke
+# o
+./scripts/smoke-test.sh
+```
+
+Valida health de los 4 servicios, JWKS, rechazo sin token, login admin/operador, GET autenticados, y el flujo cruzado completo: reserva → check-in → préstamo → devolución → solicitud de liquidación → pago/comprobante → cierre de sesión de juego/caja.
+
+### Prueba de resiliencia
+
+```bash
+make resilience
+# o para probar el otro destino:
+./scripts/resilience-test.sh billing
+```
+
+Detiene Equipment (o Billing), verifica que Courts responde error controlado `502`/`503` JSON, que Courts sigue `UP` en `/actuator/health`, y que al reiniciar el servicio se recupera y la operación se completa. El script reinicia el contenedor detenido incluso si falla.
+
+---
+
+## Actualizar submódulos
+
+```bash
+# Traer los commits de la rama configurada en .gitmodules para cada submódulo
+git submodule update --remote --merge
+
+# O dentro de un submódulo:
+cd services/courts
+git fetch origin
+git checkout fix/microservices-isolation
+git pull --ff-only
+cd ../..
+git add services/courts
+git commit -m "chore(umbrella): update courts submodule"
+```
+
+Cada submódulo está configurado en la rama `fix/microservices-isolation` (ver `.gitmodules`).
+
+---
+
+## Solución de problemas
+
+- **Red `arenacore-net` no encontrada:** ejecuta `make network` o `docker network create arenacore-net`.
+- **Fedora / SELinux:** los bind mounts de los init scripts usan `:Z`. Si usas Podman en un host con SELinux enforcing, usa un proveedor Compose compatible y verifica que el contexto del proyecto tenga permisos de lectura/escritura sobre los volúmenes de Docker/Podman.
+- **Error de credenciales al hacer `docker compose build` en Fedora:** si `~/.docker/config.json` contiene `"credsStore": "desktop"` puede fallar con `error getting credentials ... gpg: public key decryption failed` o similar. Edita `~/.docker/config.json` y **retira la línea `"credsStore": "desktop"`** (haz copia de seguridad del archivo primero). Alternativa temporal:
+  ```bash
+  echo '{}' > /tmp/docker-config.json
+  DOCKER_CONFIG=/tmp docker compose up --build -d
+  ```
+- **Puerto ocupado:** ajusta el puerto host en tu `.env` (`IDENTITY_PORT`, `COURTS_PORT`, `EQUIPMENT_PORT`, `BILLING_PORT`, `DB_*_PORT`). Los puertos internos de la red y las URLs entre servicios no cambian.
+- **Cambios en init scripts no se aplican:** los scripts de `/docker-entrypoint-initdb.d` solo corren con el volumen de datos vacío. Usa `make clean` y vuelve a levantar.
+- **Billing no arranca con el Umbrella:** esperado mientras su rama no se publique e incluya como submódulo (ver nota al inicio).
+
+---
+
+## Documentación y entregables
+
+| Recurso | Contenido |
+| --- | --- |
+| [ADRs/](ADRs/README.md) | Decisiones de arquitectura (`ADR-001` a `ADR-009`). |
+| [docs/modelado/](docs/modelado/README.md) | Modelos de BD, diccionario de datos, arquitectura, contratos, diagramas y despliegue. |
+| [EventStorming/](EventStorming/README.md) | Event Storming bottom-up y `context_map.puml`. |
+| [JobStories/](JobStories/README.md) | Job Stories `JS-01` a `JS-06`. |
+| [JTBD/](JTBD/JTBD.md) | Jobs To Be Done. |
+| [Secuencias/](Secuencias/Secuencias.md) | Diagramas de secuencia PlantUML. |
+| [QueriesActions/](QueriesActions/QueriesActions.md) | Catálogo de Queries, Actions y base OpenAPI. |
+| [Backlog/](Backlog/Backlog.md) | Épicas, historias, RNF y criterios de aceptación. |
+| [Como instalar y hacer funcionar el programa/](Como%20instalar%20y%20hacer%20funcionar%20el%20programa/README.md) | Guía de Developer Workspace actualizada para el Umbrella. |
+| `services/<servicio>/openapi.yaml` | Contrato OpenAPI de cada microservicio (en su repo standalone). |
+| `infra/postgres/` | Documentación histórica de infraestructura de persistencia local. |
+
+---
+
+## Equipo
+
+| Integrante | Código | GitHub |
+| --- | --- | --- |
+| Samuel Grajales | 2369226 | [@saesgru1025-design](https://github.com/saesgru1025-design) |
+| Jhoan Muñoz | 2369293 | [@jhoanmunoz24](https://github.com/jhoanmunoz24) |
+| Cristian Ospina | 2460625 | Pendiente |
+| Fabián Camayo | 2266995 | Pendiente |
+
+**Institución:** Universidad del Valle — Facultad de Ingeniería, Escuela de Ingeniería de Sistemas y Computación.
+**Asignatura:** Desarrollo de Software III.
+**Docente:** Gustavo Adolfo Osorio.
