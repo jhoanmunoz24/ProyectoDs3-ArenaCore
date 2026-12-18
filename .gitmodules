@@ -1,0 +1,12 @@
+[submodule "services/identity"]
+	path = services/identity
+	url = https://github.com/saesgru1025-design/ProyectoDs3-ArenaCore-Identity.git
+	branch = fix/microservices-isolation
+[submodule "services/courts"]
+	path = services/courts
+	url = https://github.com/saesgru1025-design/ProyectoDs3-ArenaCore-Courts.git
+	branch = fix/microservices-isolation
+[submodule "services/equipment"]
+	path = services/equipment
+	url = https://github.com/saesgru1025-design/ProyectoDs3-ArenaCore-Equipment.git
+	branch = fix/microservices-isolation
