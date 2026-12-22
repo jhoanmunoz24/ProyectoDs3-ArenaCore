@@ -6,21 +6,24 @@ Este repo **no contiene lógica de negocio ni código de APIs**. Solo contiene:
 
 - Orquestación local (`docker-compose.yml`, `Makefile`).
 - Configuración de submódulos Git (`services/identity`, `services/courts`, `services/equipment` y, cuando esté publicada su rama, `services/billing`).
+- Interfaz gráfica web en React + TypeScript (`frontend/`) para operar y visualizar el flujo completo de los 4 microservicios.
 - Scripts operativos (`scripts/clone-all.sh`, `scripts/smoke-test.sh`, `scripts/resilience-test.sh`).
-- Documentación y entregables del proyecto (`ADRs/`, `docs/`, `Backlog/`, `EventStorming/`, `JobStories/`, `JTBD/`, `QueriesActions/`, `Secuencias/`).
+- Documentación, contratos OpenAPI (`docs/openapi/`) y entregables del proyecto (`ADRs/`, `docs/`, `Backlog/`, `EventStorming/`, `JobStories/`, `JTBD/`, `QueriesActions/`, `Secuencias/`).
 
 El código, `Dockerfile`, `pom.xml`, migraciones Flyway, script de inicialización de BD y `docker-compose.yml` propio de cada microservicio viven en su **repositorio standalone**, que es la fuente de verdad.
 
 ---
 
-## Estado actual de la rama `fix/microservices-isolation`
+## Repositorios de los 4 microservicios
 
-| Servicio | Repo standalone | Submódulo en el Umbrella | Estado |
-| --- | --- | --- | --- |
-| Identity | `saesgru1025-design/ProyectoDs3-ArenaCore-Identity` | `services/identity` | Rama `fix/microservices-isolation` publicada |
-| Courts | `saesgru1025-design/ProyectoDs3-ArenaCore-Courts` | `services/courts` | Rama `fix/microservices-isolation` publicada |
-| Equipment | `saesgru1025-design/ProyectoDs3-ArenaCore-Equipment` | `services/equipment` | Rama `fix/microservices-isolation` publicada |
-| Billing | `saesgru1025-design/ProyectoDs3-ArenaCore-Billing` | pendiente | Rama `fix/microservices-isolation` **solo local** (sin permisos de push todavía) |
+Cada microservicio cuenta con su propio repositorio independiente en GitHub:
+
+| Servicio | Puerto | Repositorio directo | Submódulo en el Umbrella | Estado |
+| --- | --- | --- | --- | --- |
+| **Identity Service** | `:8081` | [https://github.com/saesgru1025-design/ProyectoDs3-ArenaCore-Identity](https://github.com/saesgru1025-design/ProyectoDs3-ArenaCore-Identity) | `services/identity` | Rama `fix/microservices-isolation` y `main` publicadas |
+| **Courts Service** | `:8080` | [https://github.com/saesgru1025-design/ProyectoDs3-ArenaCore-Courts](https://github.com/saesgru1025-design/ProyectoDs3-ArenaCore-Courts) | `services/courts` | Rama `fix/microservices-isolation` y `main` publicadas |
+| **Equipment Service** | `:8082` | [https://github.com/saesgru1025-design/ProyectoDs3-ArenaCore-Equipment](https://github.com/saesgru1025-design/ProyectoDs3-ArenaCore-Equipment) | `services/equipment` | Rama `fix/microservices-isolation` y `main` publicadas |
+| **Billing Service** | `:8083` | [https://github.com/saesgru1025-design/ProyectoDs3-ArenaCore-Billing](https://github.com/saesgru1025-design/ProyectoDs3-ArenaCore-Billing) | pendiente | Rama `main` publicada (`fix/microservices-isolation` pendiente de push) |
 
 > **Billing pendiente:** el repo local `../ProyectoDs3-ArenaCore-Billing` ya tiene su rama `fix/microservices-isolation` con compose propio, init script y `.env.example`, pero no se ha publicado. Por la regla de no apuntar submódulos a commits inexistentes en el remoto, el Umbrella aún no incluye `services/billing` ni el `include:` de su compose.
 > Cuando se otorguen permisos de escritura y se publique la rama, completar con:
@@ -239,6 +242,8 @@ Cada submódulo está configurado en la rama `fix/microservices-isolation` (ver 
 | [QueriesActions/](QueriesActions/QueriesActions.md) | Catálogo de Queries, Actions y base OpenAPI. |
 | [Backlog/](Backlog/Backlog.md) | Épicas, historias, RNF y criterios de aceptación. |
 | [Como instalar y hacer funcionar el programa/](Como%20instalar%20y%20hacer%20funcionar%20el%20programa/README.md) | Guía de Developer Workspace actualizada para el Umbrella. |
+| [frontend/](frontend/README.md) | Interfaz gráfica web en React + TypeScript para ejecutar el flujo completo de los 4 microservicios. |
+| [docs/openapi/](docs/openapi/) | Especificaciones OpenAPI 3 de `identity`, `courts`, `equipment` y `billing`. |
 | `services/<servicio>/openapi.yaml` | Contrato OpenAPI de cada microservicio (en su repo standalone). |
 | `infra/postgres/` | Documentación histórica de infraestructura de persistencia local. |
 
