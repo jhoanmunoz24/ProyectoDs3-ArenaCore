@@ -1,0 +1,529 @@
+openapi: 3.0.3
+info:
+  title: ArenaCore - Billing Service API
+  version: 1.0.0
+  description: >
+    Microservicio de Facturacion y Caja de ArenaCore (GolFlow).
+    Gestiona tarifas diurnas/nocturnas versionadas, liquidaciones consolidadas con snapshot inmutable,
+    sesiones de caja, pagos ACID completos y comprobantes contables en Pesos Colombianos (COP).
+servers:
+  - url: http://localhost:8083
+    description: Servidor local Docker Compose (billing-service)
+
+tags:
+  - name: Tarifas
+  - name: Liquidaciones
+  - name: Cajas y Arqueo
+  - name: Pagos y Comprobantes
+  - name: Salud
+
+paths:
+  /actuator/health:
+    get:
+      tags: [Salud]
+      summary: Estado de salud del servicio y base db_billing
+      responses:
+        "200":
+          description: Servicio saludable (UP)
+
+  /actuator/info:
+    get:
+      tags: [Salud]
+      summary: Informacion basica del servicio
+      responses:
+        "200":
+          description: Metadatos del servicio
+
+  /api/billing/tarifas/vigentes:
+    get:
+      tags: [Tarifas]
+      summary: Consultar tarifas activas vigentes de canchas e implementos
+      security:
+        - BearerAuth: []
+      responses:
+        "200":
+          description: Tarifas vigentes
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TarifasVigentesResponse"
+    put:
+      tags: [Tarifas]
+      summary: Actualizar tarifas creando nueva vigencia sin alterar historicos (solo ROLE_ADMINISTRADOR)
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ActualizarTarifasRequest"
+      responses:
+        "200":
+          description: Tarifas vigentes actualizadas
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TarifasVigentesResponse"
+
+  /api/billing/cajas:
+    get:
+      tags: [Cajas y Arqueo]
+      summary: Listar cajas configuradas del complejo
+      security:
+        - BearerAuth: []
+      responses:
+        "200":
+          description: Listado de cajas
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/CajaResponse"
+
+  /api/billing/cajas/sesiones:
+    post:
+      tags: [Cajas y Arqueo]
+      summary: Abrir turno de caja con saldo inicial en efectivo
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AbrirSesionCajaRequest"
+      responses:
+        "201":
+          description: Sesion de caja ABIERTA creada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SesionCajaResponse"
+        "409":
+          description: Ya existe una sesion de caja ABIERTA para esa caja
+
+  /api/billing/cajas/sesiones/{id}:
+    get:
+      tags: [Cajas y Arqueo]
+      summary: Consultar arqueo y movimientos de una sesion de caja
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Detalle de caja y movimientos
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SesionCajaResponse"
+
+  /api/billing/cajas/sesiones/{id}/cerrar:
+    post:
+      tags: [Cajas y Arqueo]
+      summary: Cerrar sesion de caja y calcular diferencia de arqueo
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CerrarSesionCajaRequest"
+      responses:
+        "200":
+          description: Caja CERRADA con arqueo calculado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SesionCajaResponse"
+        "409":
+          description: La sesion de caja ya esta cerrada
+
+  /api/billing/liquidaciones/{id}:
+    get:
+      tags: [Liquidaciones]
+      summary: Consultar liquidacion por su UUID
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Detalle consolidado de la liquidacion
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LiquidacionResponse"
+        "404":
+          description: Liquidacion no encontrada
+
+  /api/billing/liquidaciones/sesion/{sesionJuegoId}:
+    get:
+      tags: [Liquidaciones]
+      summary: Consultar liquidacion por UUID de sesion de juego
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: sesionJuegoId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Liquidacion encontrada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LiquidacionResponse"
+
+  /api/billing/pagos/{id}/resolver:
+    post:
+      tags: [Pagos y Comprobantes]
+      summary: Resolver pago completo en transaccion ACID y emitir comprobante
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: UUID de la liquidacion o del pago pendiente
+          schema:
+            type: string
+            format: uuid
+        - name: Idempotency-Key
+          in: header
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ResolverPagoRequest"
+      responses:
+        "200":
+          description: Pago aprobado, caja actualizada y comprobante emitido
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PagoResueltoResponse"
+        "409":
+          description: Liquidacion ya pagada o sin sesion de caja ABIERTA
+        "422":
+          description: Pago parcial no permitido al cierre o Idempotency-Key en conflicto
+
+  /api/billing/comprobantes/{id}:
+    get:
+      tags: [Pagos y Comprobantes]
+      summary: Consultar comprobante contable por su UUID
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Comprobante oficial
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ComprobanteResponse"
+
+  /api/billing/comprobantes/liquidacion/{liquidacionId}:
+    get:
+      tags: [Pagos y Comprobantes]
+      summary: Consultar comprobante contable por UUID de liquidacion
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: liquidacionId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Comprobante oficial
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ComprobanteResponse"
+
+  /internal/v1/liquidaciones:
+    post:
+      tags: [Liquidaciones]
+      summary: Crear liquidacion consolidada desde Courts Service (solo SERVICE_INTERNAL)
+      security:
+        - ServiceInternalAuth: []
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CrearLiquidacionRequest"
+      responses:
+        "201":
+          description: Liquidacion consolidada creada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LiquidacionResponse"
+        "403":
+          description: Acceso exclusivo para token tecnico SERVICE_INTERNAL
+
+  /internal/v1/liquidaciones/{id}:
+    get:
+      tags: [Liquidaciones]
+      summary: Verificar estado terminal de liquidacion desde Courts Service (solo SERVICE_INTERNAL)
+      security:
+        - ServiceInternalAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Estado de liquidacion
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LiquidacionResponse"
+        "403":
+          description: Acceso exclusivo para token tecnico SERVICE_INTERNAL
+
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+    ServiceInternalAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  schemas:
+    TarifaCanchaResponse:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        tipoCancha: { type: string }
+        franja: { type: string, enum: [DIURNA, NOCTURNA] }
+        valorHoraCop: { type: number }
+        vigenteDesde: { type: string, format: date-time }
+        activa: { type: boolean }
+    TarifaImplementoResponse:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        codigoTarifa: { type: string }
+        nombreReferencia: { type: string }
+        valorAlquilerCop: { type: number }
+        valorReposicionCop: { type: number }
+        vigenteDesde: { type: string, format: date-time }
+        activa: { type: boolean }
+    TarifasVigentesResponse:
+      type: object
+      properties:
+        canchas:
+          type: array
+          items: { $ref: "#/components/schemas/TarifaCanchaResponse" }
+        implementos:
+          type: array
+          items: { $ref: "#/components/schemas/TarifaImplementoResponse" }
+    ActualizarTarifaCanchaItem:
+      type: object
+      required: [tipoCancha, franja, valorHoraCop]
+      properties:
+        tipoCancha: { type: string, enum: [FUTBOL_5, FUTBOL_7, FUTBOL_8, FUTBOL_11] }
+        franja: { type: string, enum: [DIURNA, NOCTURNA] }
+        valorHoraCop: { type: number, minimum: 0 }
+    ActualizarTarifaImplementoItem:
+      type: object
+      required: [codigoTarifa, nombreReferencia, valorAlquilerCop, valorReposicionCop]
+      properties:
+        codigoTarifa: { type: string }
+        nombreReferencia: { type: string }
+        valorAlquilerCop: { type: number, minimum: 0 }
+        valorReposicionCop: { type: number, minimum: 0 }
+    ActualizarTarifasRequest:
+      type: object
+      properties:
+        canchas:
+          type: array
+          items: { $ref: "#/components/schemas/ActualizarTarifaCanchaItem" }
+        implementos:
+          type: array
+          items: { $ref: "#/components/schemas/ActualizarTarifaImplementoItem" }
+    CargoImplementoRequest:
+      type: object
+      required: [codigoTarifa, nombreImplemento, cantidadPrestada, cantidadDanada, cantidadPerdida]
+      properties:
+        codigoTarifa: { type: string }
+        nombreImplemento: { type: string }
+        cantidadPrestada: { type: integer, minimum: 0 }
+        cantidadDanada: { type: integer, minimum: 0 }
+        cantidadPerdida: { type: integer, minimum: 0 }
+    CrearLiquidacionRequest:
+      type: object
+      required: [sesionJuegoId, canchaNombre, tipoCancha, horasDiurnas, horasNocturnas, horasAdicionales]
+      properties:
+        sesionJuegoId: { type: string, format: uuid }
+        canchaNombre: { type: string }
+        tipoCancha: { type: string }
+        horasDiurnas: { type: integer, minimum: 0 }
+        horasNocturnas: { type: integer, minimum: 0 }
+        horasAdicionales: { type: integer, minimum: 0 }
+        franjaHoraAdicional: { type: string }
+        abonoPrevioCop: { type: number }
+        penalidadCancelacionCop: { type: number }
+        cargosImplementos:
+          type: array
+          items: { $ref: "#/components/schemas/CargoImplementoRequest" }
+    DetalleLiquidacionResponse:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        concepto: { type: string }
+        descripcion: { type: string }
+        cantidad: { type: integer }
+        valorUnitarioSnapshotCop: { type: number }
+        subtotalCop: { type: number }
+    LiquidacionResponse:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        sesionJuegoId: { type: string, format: uuid }
+        canchaNombre: { type: string }
+        tipoCancha: { type: string }
+        abonoPrevioCop: { type: number }
+        subtotalCanchaCop: { type: number }
+        subtotalImplementosCop: { type: number }
+        subtotalPenalidadesCop: { type: number }
+        totalCop: { type: number }
+        saldoPendienteCop: { type: number }
+        estado: { type: string, enum: [PENDIENTE, PAGADA, CANCELADA, GRATUITA] }
+        creadoEn: { type: string, format: date-time }
+        detalles:
+          type: array
+          items: { $ref: "#/components/schemas/DetalleLiquidacionResponse" }
+    AbrirSesionCajaRequest:
+      type: object
+      required: [saldoInicialCop]
+      properties:
+        cajaId: { type: string, format: uuid, nullable: true }
+        saldoInicialCop: { type: number, minimum: 0 }
+    CerrarSesionCajaRequest:
+      type: object
+      required: [saldoCierreDeclaradoCop]
+      properties:
+        saldoCierreDeclaradoCop: { type: number, minimum: 0 }
+    MovimientoCajaResponse:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        pagoId: { type: string, format: uuid }
+        tipo: { type: string }
+        metodoPago: { type: string }
+        montoCop: { type: number }
+        descripcion: { type: string }
+        creadoEn: { type: string, format: date-time }
+    SesionCajaResponse:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        cajaId: { type: string, format: uuid }
+        operadorId: { type: string, format: uuid }
+        saldoInicialCop: { type: number }
+        totalEfectivoCop: { type: number }
+        totalTransferenciaCop: { type: number }
+        totalDatafonoCop: { type: number }
+        saldoCierreDeclaradoCop: { type: number, nullable: true }
+        diferenciaArqueoCop: { type: number, nullable: true }
+        estado: { type: string, enum: [ABIERTA, CERRADA] }
+        abiertaEn: { type: string, format: date-time }
+        cerradaEn: { type: string, format: date-time, nullable: true }
+        movimientos:
+          type: array
+          items: { $ref: "#/components/schemas/MovimientoCajaResponse" }
+    ResolverPagoRequest:
+      type: object
+      required: [metodoPago, montoCop]
+      properties:
+        sesionCajaId: { type: string, format: uuid, nullable: true }
+        metodoPago: { type: string, enum: [EFECTIVO, TRANSFERENCIA, DATAFONO] }
+        referenciaTransaccion: { type: string }
+        montoCop: { type: number, minimum: 0.01 }
+    PagoResueltoResponse:
+      type: object
+      properties:
+        pagoId: { type: string, format: uuid }
+        liquidacionId: { type: string, format: uuid }
+        estadoLiquidacion: { type: string }
+        estadoPago: { type: string }
+        metodoPago: { type: string }
+        montoPagadoCop: { type: number }
+        comprobanteId: { type: string, format: uuid }
+        numeroComprobante: { type: string }
+        emitidoEn: { type: string, format: date-time }
+    ComprobanteResponse:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        numeroComprobante: { type: string }
+        pagoId: { type: string, format: uuid }
+        liquidacionId: { type: string, format: uuid }
+        totalPagadoCop: { type: number }
+        detalleJson: { type: string }
+        emitidoEn: { type: string, format: date-time }
+    CajaResponse:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        codigo: { type: string }
+        nombre: { type: string }
+        tipo: { type: string }
+        activa: { type: boolean }
