@@ -1,28 +1,35 @@
 # ⚽ ArenaCore — Umbrella Workspace
 
-Repositorio contenedor para desarrollo local de **ArenaCore**, un sistema de gestión de canchas sintéticas compuesto por cuatro microservicios Spring Boot independientes.
+Repositorio contenedor para desarrollo local de **ArenaCore**, un sistema de gestión de canchas sintéticas compuesto por cuatro microservicios Spring Boot independientes y su interfaz web en React.
 
-Este repo **no contiene lógica de negocio ni código de APIs**. Solo contiene:
+## 📦 Repositorios individuales por microservicio
 
-- Orquestación local (`docker-compose.yml`, `Makefile`).
-- Configuración de submódulos Git (`services/identity`, `services/courts`, `services/equipment` y, cuando esté publicada su rama, `services/billing`).
-- Scripts operativos (`scripts/clone-all.sh`, `scripts/smoke-test.sh`, `scripts/resilience-test.sh`).
-- Documentación y entregables del proyecto (`ADRs/`, `docs/`, `Backlog/`, `EventStorming/`, `JobStories/`, `JTBD/`, `QueriesActions/`, `Secuencias/`).
+Los cuatro microservicios de ArenaCore fueron separados en repositorios individuales en GitHub para facilitar su desarrollo, despliegue y versionamiento autónomo. Cada repositorio independiente contiene su código fuente, migraciones Flyway autocontenidas en `src/main/resources/db/migration/`, `Dockerfile` y su propia configuración:
 
-El código, `Dockerfile`, `pom.xml`, migraciones Flyway, script de inicialización de BD y `docker-compose.yml` propio de cada microservicio viven en su **repositorio standalone**, que es la fuente de verdad.
+| Microservicio | Puerto | Base de datos | Submódulo en este repo | Repositorio independiente |
+| --- | :---: | --- | --- | --- |
+| **arenacore-identity-service** | 8081 | `db_identity` | `services/identity` | [https://github.com/saesgru1025-design/ProyectoDs3-ArenaCore-Identity.git](https://github.com/saesgru1025-design/ProyectoDs3-ArenaCore-Identity.git) |
+| **arenacore-courts-service** | 8080 | `db_courts` | `services/courts` | [https://github.com/saesgru1025-design/ProyectoDs3-ArenaCore-Courts.git](https://github.com/saesgru1025-design/ProyectoDs3-ArenaCore-Courts.git) |
+| **arenacore-equipment-service** | 8082 | `db_equipment` | `services/equipment` | [https://github.com/saesgru1025-design/ProyectoDs3-ArenaCore-Equipment.git](https://github.com/saesgru1025-design/ProyectoDs3-ArenaCore-Equipment.git) |
+| **arenacore-billing-service** | 8083 | `db_billing` | `services/billing` *(pendiente)* | [https://github.com/saesgru1025-design/ProyectoDs3-ArenaCore-Billing.git](https://github.com/saesgru1025-design/ProyectoDs3-ArenaCore-Billing.git) |
+
+> Este repositorio principal (`ProyectoDs3-ArenaCore`) centraliza la orquestación local con Docker Compose, los submódulos en `services/`, la interfaz gráfica web en `frontend/`, las especificaciones OpenAPI en `docs/openapi/` y toda la documentación del proyecto.
 
 ---
 
-## Estado actual de la rama `fix/microservices-isolation`
+Este repo **no contiene lógica de negocio ni código Java de los microservicios**. Solo contiene:
 
-| Servicio | Repo standalone | Submódulo en el Umbrella | Estado |
-| --- | --- | --- | --- |
-| Identity | `saesgru1025-design/ProyectoDs3-ArenaCore-Identity` | `services/identity` | Rama `fix/microservices-isolation` publicada |
-| Courts | `saesgru1025-design/ProyectoDs3-ArenaCore-Courts` | `services/courts` | Rama `fix/microservices-isolation` publicada |
-| Equipment | `saesgru1025-design/ProyectoDs3-ArenaCore-Equipment` | `services/equipment` | Rama `fix/microservices-isolation` publicada |
-| Billing | `saesgru1025-design/ProyectoDs3-ArenaCore-Billing` | pendiente | Rama `fix/microservices-isolation` **solo local** (sin permisos de push todavía) |
+- Orquestación local (`docker-compose.yml`, `Makefile`).
+- Configuración de submódulos Git (`services/identity`, `services/courts`, `services/equipment` y, cuando esté publicada su rama, `services/billing`).
+- Interfaz gráfica web en React + TypeScript (`frontend/`) para operar y visualizar el flujo completo de los 4 microservicios.
+- Scripts operativos (`scripts/clone-all.sh`, `scripts/smoke-test.sh`, `scripts/resilience-test.sh`).
+- Documentación, contratos OpenAPI (`docs/openapi/`) y entregables del proyecto (`ADRs/`, `docs/`, `Backlog/`, `EventStorming/`, `JobStories/`, `JTBD/`, `QueriesActions/`, `Secuencias/`).
 
-> **Billing pendiente:** el repo local `../ProyectoDs3-ArenaCore-Billing` ya tiene su rama `fix/microservices-isolation` con compose propio, init script y `.env.example`, pero no se ha publicado. Por la regla de no apuntar submódulos a commits inexistentes en el remoto, el Umbrella aún no incluye `services/billing` ni el `include:` de su compose.
+El código, `Dockerfile`, `pom.xml`, migraciones Flyway, script de inicialización de BD y `docker-compose.yml` propio de cada microservicio viven en su **repositorio standalone**, que es la fuente de verdad.
+
+### Estado de submódulos (`fix/microservices-isolation`)
+
+> **Billing pendiente:** el repo local `../ProyectoDs3-ArenaCore-Billing` ya tiene su rama `fix/microservices-isolation` con compose propio, init script y `.env.example`, pero en el remoto solo está publicada `main` (sin permisos de push todavía en esa rama). Por la regla de no apuntar submódulos a commits inexistentes en el remoto, el Umbrella aún no incluye `services/billing` ni el `include:` de su compose.
 > Cuando se otorguen permisos de escritura y se publique la rama, completar con:
 > ```bash
 > git submodule add -b fix/microservices-isolation \
@@ -239,6 +246,8 @@ Cada submódulo está configurado en la rama `fix/microservices-isolation` (ver 
 | [QueriesActions/](QueriesActions/QueriesActions.md) | Catálogo de Queries, Actions y base OpenAPI. |
 | [Backlog/](Backlog/Backlog.md) | Épicas, historias, RNF y criterios de aceptación. |
 | [Como instalar y hacer funcionar el programa/](Como%20instalar%20y%20hacer%20funcionar%20el%20programa/README.md) | Guía de Developer Workspace actualizada para el Umbrella. |
+| [frontend/](frontend/README.md) | Interfaz gráfica web en React + TypeScript para ejecutar el flujo completo de los 4 microservicios. |
+| [docs/openapi/](docs/openapi/) | Especificaciones OpenAPI 3 de `identity`, `courts`, `equipment` y `billing`. |
 | `services/<servicio>/openapi.yaml` | Contrato OpenAPI de cada microservicio (en su repo standalone). |
 | `infra/postgres/` | Documentación histórica de infraestructura de persistencia local. |
 
