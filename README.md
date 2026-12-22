@@ -11,7 +11,7 @@ Los cuatro microservicios de ArenaCore fueron separados en repositorios individu
 | **arenacore-identity-service** | 8081 | `db_identity` | `services/identity` | [https://github.com/saesgru1025-design/ProyectoDs3-ArenaCore-Identity.git](https://github.com/saesgru1025-design/ProyectoDs3-ArenaCore-Identity.git) |
 | **arenacore-courts-service** | 8080 | `db_courts` | `services/courts` | [https://github.com/saesgru1025-design/ProyectoDs3-ArenaCore-Courts.git](https://github.com/saesgru1025-design/ProyectoDs3-ArenaCore-Courts.git) |
 | **arenacore-equipment-service** | 8082 | `db_equipment` | `services/equipment` | [https://github.com/saesgru1025-design/ProyectoDs3-ArenaCore-Equipment.git](https://github.com/saesgru1025-design/ProyectoDs3-ArenaCore-Equipment.git) |
-| **arenacore-billing-service** | 8083 | `db_billing` | `services/billing` *(pendiente)* | [https://github.com/saesgru1025-design/ProyectoDs3-ArenaCore-Billing.git](https://github.com/saesgru1025-design/ProyectoDs3-ArenaCore-Billing.git) |
+| **arenacore-billing-service** | 8083 | `db_billing` | `services/billing` | [https://github.com/saesgru1025-design/ProyectoDs3-ArenaCore-Billing.git](https://github.com/saesgru1025-design/ProyectoDs3-ArenaCore-Billing.git) |
 
 > Este repositorio principal (`ProyectoDs3-ArenaCore`) centraliza la orquestación local con Docker Compose, los submódulos en `services/`, la interfaz gráfica web en `frontend/`, las especificaciones OpenAPI en `docs/openapi/` y toda la documentación del proyecto.
 
@@ -20,23 +20,12 @@ Los cuatro microservicios de ArenaCore fueron separados en repositorios individu
 Este repo **no contiene lógica de negocio ni código Java de los microservicios**. Solo contiene:
 
 - Orquestación local (`docker-compose.yml`, `Makefile`).
-- Configuración de submódulos Git (`services/identity`, `services/courts`, `services/equipment` y, cuando esté publicada su rama, `services/billing`).
+- Configuración de submódulos Git (`services/identity`, `services/courts`, `services/equipment` y `services/billing`).
 - Interfaz gráfica web en React + TypeScript (`frontend/`) para operar y visualizar el flujo completo de los 4 microservicios.
 - Scripts operativos (`scripts/clone-all.sh`, `scripts/smoke-test.sh`, `scripts/resilience-test.sh`).
 - Documentación, contratos OpenAPI (`docs/openapi/`) y entregables del proyecto (`ADRs/`, `docs/`, `Backlog/`, `EventStorming/`, `JobStories/`, `JTBD/`, `QueriesActions/`, `Secuencias/`).
 
-El código, `Dockerfile`, `pom.xml`, migraciones Flyway, script de inicialización de BD y `docker-compose.yml` propio de cada microservicio viven en su **repositorio standalone**, que es la fuente de verdad.
-
-### Estado de submódulos (`fix/microservices-isolation`)
-
-> **Billing pendiente:** el repo local `../ProyectoDs3-ArenaCore-Billing` ya tiene su rama `fix/microservices-isolation` con compose propio, init script y `.env.example`, pero en el remoto solo está publicada `main` (sin permisos de push todavía en esa rama). Por la regla de no apuntar submódulos a commits inexistentes en el remoto, el Umbrella aún no incluye `services/billing` ni el `include:` de su compose.
-> Cuando se otorguen permisos de escritura y se publique la rama, completar con:
-> ```bash
-> git submodule add -b fix/microservices-isolation \
->   https://github.com/saesgru1025-design/ProyectoDs3-ArenaCore-Billing.git services/billing
-> # y descomentar la entrada de billing en docker-compose.yml
-> ```
-> Mientras tanto, Billing puede levantarse desde su checkout local sobre la misma red `arenacore-net` para ejecutar el smoke test completo.
+El código, `Dockerfile`, `pom.xml`, migraciones Flyway, script de inicialización de BD y `docker-compose.yml` propio de cada microservicio viven en su **repositorio standalone**, que es la fuente de verdad (todos los submódulos apuntan a la rama `fix/microservices-isolation`).
 
 ---
 
@@ -155,7 +144,7 @@ Los compose de cada servicio ya definen las URLs internas por hostname de la red
 Cada repo standalone corre aislado (servicio + su PostgreSQL) con su propio compose:
 
 ```bash
-cd services/identity   # o services/courts, services/equipment
+cd services/identity   # o services/courts, services/equipment, services/billing
 docker compose up --build -d
 curl http://localhost:8081/actuator/health
 docker compose down
@@ -164,11 +153,6 @@ docker compose down
 - La primera vez en el host: `docker network create arenacore-net` (o `make network`).
 - Cuando faltan otros servicios, las llamadas internas fallan de forma controlada con `502`/`503` en JSON; el servicio sigue respondiendo su `/actuator/health`.
 - **No ejecutes a la vez el compose de un servicio y el del Umbrella**: los nombres de contenedor y puertos son fijos y colisionarían. Detén el Umbrella (`make down`) antes de levantar uno solo.
-- Mientras Billing esté pendiente de publicación, se puede levantar su repo local sobre la misma red sin colisión con el Umbrella actual:
-  ```bash
-  cd ../ProyectoDs3-ArenaCore-Billing
-  docker compose up --build -d
-  ```
 
 ---
 
@@ -229,7 +213,6 @@ Cada submódulo está configurado en la rama `fix/microservices-isolation` (ver 
   ```
 - **Puerto ocupado:** ajusta el puerto host en tu `.env` (`IDENTITY_PORT`, `COURTS_PORT`, `EQUIPMENT_PORT`, `BILLING_PORT`, `DB_*_PORT`). Los puertos internos de la red y las URLs entre servicios no cambian.
 - **Cambios en init scripts no se aplican:** los scripts de `/docker-entrypoint-initdb.d` solo corren con el volumen de datos vacío. Usa `make clean` y vuelve a levantar.
-- **Billing no arranca con el Umbrella:** esperado mientras su rama no se publique e incluya como submódulo (ver nota al inicio).
 
 ---
 

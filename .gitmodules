@@ -10,3 +10,7 @@
 	path = services/equipment
 	url = https://github.com/saesgru1025-design/ProyectoDs3-ArenaCore-Equipment.git
 	branch = fix/microservices-isolation
+[submodule "services/billing"]
+	path = services/billing
+	url = https://github.com/saesgru1025-design/ProyectoDs3-ArenaCore-Billing.git
+	branch = fix/microservices-isolation

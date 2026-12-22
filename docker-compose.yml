@@ -1,11 +1,9 @@
 name: arenacore
 
-# Umbrella Workspace: solo orquesta los microservicios publicados como submódulos.
+# Umbrella Workspace: orquesta los 4 microservicios publicados como submódulos.
 # Cada servicio aporta su propio Dockerfile, compose, init de BD y variables.
 include:
   - path: ./services/identity/docker-compose.yml
   - path: ./services/courts/docker-compose.yml
   - path: ./services/equipment/docker-compose.yml
-  # Billing Service: pendiente de publicar la rama fix/microservices-isolation en su remoto.
-  # Cuando exista, agregar el submódulo en services/billing y descomentar:
-  # - path: ./services/billing/docker-compose.yml
+  - path: ./services/billing/docker-compose.yml
