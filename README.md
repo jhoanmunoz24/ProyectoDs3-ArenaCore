@@ -1,8 +1,23 @@
 # ⚽ ArenaCore — Umbrella Workspace
 
-Repositorio contenedor para desarrollo local de **ArenaCore**, un sistema de gestión de canchas sintéticas compuesto por cuatro microservicios Spring Boot independientes.
+Repositorio contenedor para desarrollo local de **ArenaCore**, un sistema de gestión de canchas sintéticas compuesto por cuatro microservicios Spring Boot independientes y su interfaz web en React.
 
-Este repo **no contiene lógica de negocio ni código de APIs**. Solo contiene:
+## 📦 Repositorios individuales por microservicio
+
+Los cuatro microservicios de ArenaCore fueron separados en repositorios individuales en GitHub para facilitar su desarrollo, despliegue y versionamiento autónomo. Cada repositorio independiente contiene su código fuente, migraciones Flyway autocontenidas en `src/main/resources/db/migration/`, `Dockerfile` y su propia configuración:
+
+| Microservicio | Puerto | Base de datos | Submódulo en este repo | Repositorio independiente |
+| --- | :---: | --- | --- | --- |
+| **arenacore-identity-service** | 8081 | `db_identity` | `services/identity` | [https://github.com/saesgru1025-design/ProyectoDs3-ArenaCore-Identity.git](https://github.com/saesgru1025-design/ProyectoDs3-ArenaCore-Identity.git) |
+| **arenacore-courts-service** | 8080 | `db_courts` | `services/courts` | [https://github.com/saesgru1025-design/ProyectoDs3-ArenaCore-Courts.git](https://github.com/saesgru1025-design/ProyectoDs3-ArenaCore-Courts.git) |
+| **arenacore-equipment-service** | 8082 | `db_equipment` | `services/equipment` | [https://github.com/saesgru1025-design/ProyectoDs3-ArenaCore-Equipment.git](https://github.com/saesgru1025-design/ProyectoDs3-ArenaCore-Equipment.git) |
+| **arenacore-billing-service** | 8083 | `db_billing` | `services/billing` *(pendiente)* | [https://github.com/saesgru1025-design/ProyectoDs3-ArenaCore-Billing.git](https://github.com/saesgru1025-design/ProyectoDs3-ArenaCore-Billing.git) |
+
+> Este repositorio principal (`ProyectoDs3-ArenaCore`) centraliza la orquestación local con Docker Compose, los submódulos en `services/`, la interfaz gráfica web en `frontend/`, las especificaciones OpenAPI en `docs/openapi/` y toda la documentación del proyecto.
+
+---
+
+Este repo **no contiene lógica de negocio ni código Java de los microservicios**. Solo contiene:
 
 - Orquestación local (`docker-compose.yml`, `Makefile`).
 - Configuración de submódulos Git (`services/identity`, `services/courts`, `services/equipment` y, cuando esté publicada su rama, `services/billing`).
@@ -12,20 +27,9 @@ Este repo **no contiene lógica de negocio ni código de APIs**. Solo contiene:
 
 El código, `Dockerfile`, `pom.xml`, migraciones Flyway, script de inicialización de BD y `docker-compose.yml` propio de cada microservicio viven en su **repositorio standalone**, que es la fuente de verdad.
 
----
+### Estado de submódulos (`fix/microservices-isolation`)
 
-## Repositorios de los 4 microservicios
-
-Cada microservicio cuenta con su propio repositorio independiente en GitHub:
-
-| Servicio | Puerto | Repositorio directo | Submódulo en el Umbrella | Estado |
-| --- | --- | --- | --- | --- |
-| **Identity Service** | `:8081` | [https://github.com/saesgru1025-design/ProyectoDs3-ArenaCore-Identity](https://github.com/saesgru1025-design/ProyectoDs3-ArenaCore-Identity) | `services/identity` | Rama `fix/microservices-isolation` y `main` publicadas |
-| **Courts Service** | `:8080` | [https://github.com/saesgru1025-design/ProyectoDs3-ArenaCore-Courts](https://github.com/saesgru1025-design/ProyectoDs3-ArenaCore-Courts) | `services/courts` | Rama `fix/microservices-isolation` y `main` publicadas |
-| **Equipment Service** | `:8082` | [https://github.com/saesgru1025-design/ProyectoDs3-ArenaCore-Equipment](https://github.com/saesgru1025-design/ProyectoDs3-ArenaCore-Equipment) | `services/equipment` | Rama `fix/microservices-isolation` y `main` publicadas |
-| **Billing Service** | `:8083` | [https://github.com/saesgru1025-design/ProyectoDs3-ArenaCore-Billing](https://github.com/saesgru1025-design/ProyectoDs3-ArenaCore-Billing) | pendiente | Rama `main` publicada (`fix/microservices-isolation` pendiente de push) |
-
-> **Billing pendiente:** el repo local `../ProyectoDs3-ArenaCore-Billing` ya tiene su rama `fix/microservices-isolation` con compose propio, init script y `.env.example`, pero no se ha publicado. Por la regla de no apuntar submódulos a commits inexistentes en el remoto, el Umbrella aún no incluye `services/billing` ni el `include:` de su compose.
+> **Billing pendiente:** el repo local `../ProyectoDs3-ArenaCore-Billing` ya tiene su rama `fix/microservices-isolation` con compose propio, init script y `.env.example`, pero en el remoto solo está publicada `main` (sin permisos de push todavía en esa rama). Por la regla de no apuntar submódulos a commits inexistentes en el remoto, el Umbrella aún no incluye `services/billing` ni el `include:` de su compose.
 > Cuando se otorguen permisos de escritura y se publique la rama, completar con:
 > ```bash
 > git submodule add -b fix/microservices-isolation \
